@@ -1,0 +1,227 @@
+{
+  "schemaVersion": "qvitrn-pq-compliance-bundle-v1",
+  "deterministic": true,
+  "readOnly": true,
+  "status": "pass",
+  "claims": {
+    "networkScope": "midnight-preprod-and-hedera-testnet-only",
+    "proofSystem": "elliptic-curve zk-SNARK",
+    "signatureScheme": "Midnight: classical Ed25519 on register + Keccak-256 preimage on spend; Hedera HCS desk: off-ledger ML-DSA-65 + SHA-384 topic commitment",
+    "mlDsaOnChain": false,
+    "endToEndPostQuantum": false,
+    "mainnet": false,
+    "auditGateRequiredBeforeMainnet": true
+  },
+  "compliance": {
+    "preprodSuite": {
+      "runId": 49734027026,
+      "network": "preprod",
+      "profilesTotal": 6,
+      "profilesPassed": 6,
+      "evidenceSha256": "15071cc8f9bfce8e5a87fc79f778867326cde033ec8db0f2841538726cd6d81c"
+    },
+    "assetProfiles": [
+      {
+        "key": "token-1",
+        "label": "Fungible Token (`token-1`)",
+        "contractFile": "contracts-snapshot/qvitrn-token-1.compact",
+        "contractSha256": "fd4715c3fadc5d492c036e708e9aa062d68ba96e34fc16b74021d076fcbf9626",
+        "previewAddressPrefix": "af84a5e8",
+        "preprodAddress": "b1a55cdbff20953288bc3cb927b28a61e2c4d734233f019cffc98496301028df",
+        "registerCircuit": "register",
+        "registerUsesEd25519": true,
+        "spendPaths": [
+          {
+            "circuit": "transfer",
+            "usesEd25519": false,
+            "usesKeccakPreimage": true
+          },
+          {
+            "circuit": "burn",
+            "usesEd25519": false,
+            "usesKeccakPreimage": true
+          }
+        ],
+        "spendPathSeparationVerified": true,
+        "preprodIndexed": true,
+        "preprodStatus": "pass",
+        "preprodTxs": {
+          "deployTx": "00fd468ef8c598f8cb44cc7f6dc28db72852ba25334b370e33023898ada651522d",
+          "registerTx": "002eafd604194734c681fdbbe6ada0574429b83134b8dc7c5bded094720d52299f",
+          "issueTx": "001e99c136ab619aa97dce0dfa3de493ce8095d57535bc5cfd86d7920e6042a32b",
+          "burnTx": "00da46fca36615c907e37832038a0ec30c5815c365018df89c70cfd81dceb50e87"
+        }
+      },
+      {
+        "key": "nft-1",
+        "label": "Non-Fungible Token (`nft-1`)",
+        "contractFile": "contracts-snapshot/qvitrn-nft-1.compact",
+        "contractSha256": "c9b050990f34f6c18062e9454550bb9041008e0e679e86ddf32f6a666864f93c",
+        "previewAddressPrefix": "915fdc5d",
+        "preprodAddress": "eafe1b44287827b94a68909fa4f19879bc037cc2e6611759b25d0f8ad95659b4",
+        "registerCircuit": "register",
+        "registerUsesEd25519": true,
+        "spendPaths": [
+          {
+            "circuit": "transfer",
+            "usesEd25519": false,
+            "usesKeccakPreimage": true
+          },
+          {
+            "circuit": "freeze",
+            "usesEd25519": false,
+            "usesKeccakPreimage": true
+          }
+        ],
+        "spendPathSeparationVerified": true,
+        "preprodIndexed": true,
+        "preprodStatus": "pass",
+        "preprodTxs": {
+          "deployTx": "00b7e676590b4e27a60ded5f580123d423da3a32fe44ab37aa6d5ac13ed9c135b5",
+          "registerTx": "0055204bcd68b5d74666be550338625c8572a37d841bcdff590bc9f03905f394c8",
+          "createTx": "00e27abd15eb47edc04b828ff742c7f269f39338dc54aa046aef9b3cb9f1209bd8"
+        }
+      },
+      {
+        "key": "sft-et-1",
+        "label": "Semi-Fungible Token + Expressed Terms (`sft-et-1`)",
+        "contractFile": "contracts-snapshot/qvitrn-sft-et-1.compact",
+        "contractSha256": "82419e10d6ac7cb53b5ccd163d714e4fd95f5a40b61a61a63c2498c49e844573",
+        "previewAddressPrefix": "33d10e68",
+        "preprodAddress": "2956a31a0df764f1ce9c64a85f19f1df30143028553de4cadac7b79dc4e6b3af",
+        "registerCircuit": "register",
+        "registerUsesEd25519": true,
+        "spendPaths": [
+          {
+            "circuit": "transferLot",
+            "usesEd25519": false,
+            "usesKeccakPreimage": true
+          },
+          {
+            "circuit": "closeLot",
+            "usesEd25519": false,
+            "usesKeccakPreimage": true
+          },
+          {
+            "circuit": "putRecord",
+            "usesEd25519": false,
+            "usesKeccakPreimage": true
+          },
+          {
+            "circuit": "retireRecord",
+            "usesEd25519": false,
+            "usesKeccakPreimage": true
+          }
+        ],
+        "spendPathSeparationVerified": true,
+        "preprodIndexed": true,
+        "preprodStatus": "pass",
+        "preprodTxs": {
+          "deployTx": "000a63a36a4b3fbf599b76131a16bb33b2ccedbeb1dd9771f427050e9297e050ee",
+          "registerTx": "007ee60712b1aa101f30fc08cbb0892faecba7cb24b288e16b7778c69f242e6a96",
+          "mintTx": "00595985786a5872c6cd910c21706a3a489e8ebc4bb36cb4f1ad9c0351d422a5ef"
+        }
+      }
+    ],
+    "hederaHcsDesk": {
+      "schema": "qvitrn-hedera-hcs-evidence-v1",
+      "sourceRepo": "BikramBiswas786/qvitrn",
+      "network": "hedera-testnet",
+      "mainnet": false,
+      "topicId": "0.0.11345042",
+      "mirrorNodeBaseUrl": "https://testnet.mirrornode.hedera.com",
+      "hashAlgorithm": "SHA-384",
+      "hashHexLength": 96,
+      "signatureAlgorithm": "ML-DSA-65 (NIST FIPS 204)",
+      "publicKeyBytes": 1952,
+      "signatureBytes": 3309,
+      "topicChunkBytes": 1024,
+      "verifiedOffLedger": true,
+      "onChainMlDsaVerifier": false,
+      "batchBenchmark": {
+        "largeBatchFiles": 4096,
+        "largeBatchSeconds": 26.8,
+        "smallBatchFiles": 5,
+        "smallBatchSeconds": 4.3,
+        "singleSignaturePerBatch": true
+      },
+      "offlineSiteVerifier": {
+        "script": "tools/verify.mjs",
+        "sha384": "7c62bb7f939b7af01f870a08f12eef0324865c73627af630cb6c081761788737f3c3a540116df392e417fcf885962f22",
+        "passedWithWebsiteBlocked": true,
+        "mirrorOnlyVerification": true
+      },
+      "limits": [
+        "Hedera testnet only (not mainnet)",
+        "ML-DSA-65 signature is verified off-ledger; SHA-384 commitment is anchored to HCS topic 0.0.11345042",
+        "Not a third-party compliance certification"
+      ],
+      "evidenceSha256": "2c1381fe1689ffc91e5aeee34ce27e1d88cfd86591863c1591e2f5bb4afcfff4"
+    },
+    "expressedTerms": {
+      "profile": "sft-et-1",
+      "contract": "2956a31a0df764f1ce9c64a85f19f1df30143028553de4cadac7b79dc4e6b3af",
+      "chainLiteral": "preprod",
+      "indexed": true,
+      "status": "pass",
+      "operations": [
+        "deployTx",
+        "mintTx",
+        "registerTx"
+      ],
+      "txs": {
+        "deployTx": "000a63a36a4b3fbf599b76131a16bb33b2ccedbeb1dd9771f427050e9297e050ee",
+        "registerTx": "007ee60712b1aa101f30fc08cbb0892faecba7cb24b288e16b7778c69f242e6a96",
+        "mintTx": "00595985786a5872c6cd910c21706a3a489e8ebc4bb36cb4f1ad9c0351d422a5ef"
+      },
+      "receiptSha256": "200b277ff6321412da52b58e62fec154fd09a32b5beaca72406a05771ec4e6ba"
+    },
+    "regulatoryMapping": {
+      "nistCnsa20": {
+        "scope": "transition-readiness-evidence-only",
+        "hashBasedSpendPathsVerified": true,
+        "registerEd25519Isolated": true,
+        "hederaOffLedgerMlDsa65WithSha384": true,
+        "onChainMlDsaPresent": false,
+        "zkProofCurveClass": "elliptic-curve zk-SNARK",
+        "endToEndPostQuantum": false
+      },
+      "euDora": {
+        "scope": "deterministic-audit-receipt-evidence",
+        "tamperEvidentSha256Manifest": true,
+        "expressedTermsHashBinding": true,
+        "mirrorOnlyOfflineSiteProof": true,
+        "testnetOnly": true,
+        "thirdPartyAuditRequiredBeforeProduction": true
+      }
+    }
+  },
+  "manifest": {
+    "algorithm": "sha256",
+    "reportFile": "pq-compliance-report.md",
+    "reportSha256": "7fb8765ca38b88c549a21be821484b1c8ae392287782c186a28171be2d102645",
+    "sources": [
+      {
+        "file": "evidence/preprod-suite.json",
+        "sha256": "15071cc8f9bfce8e5a87fc79f778867326cde033ec8db0f2841538726cd6d81c"
+      },
+      {
+        "file": "evidence/hedera-hcs-desk.json",
+        "sha256": "2c1381fe1689ffc91e5aeee34ce27e1d88cfd86591863c1591e2f5bb4afcfff4"
+      },
+      {
+        "file": "contracts-snapshot/qvitrn-token-1.compact",
+        "sha256": "fd4715c3fadc5d492c036e708e9aa062d68ba96e34fc16b74021d076fcbf9626"
+      },
+      {
+        "file": "contracts-snapshot/qvitrn-nft-1.compact",
+        "sha256": "c9b050990f34f6c18062e9454550bb9041008e0e679e86ddf32f6a666864f93c"
+      },
+      {
+        "file": "contracts-snapshot/qvitrn-sft-et-1.compact",
+        "sha256": "82419e10d6ac7cb53b5ccd163d714e4fd95f5a40b61a61a63c2498c49e844573"
+      }
+    ]
+  },
+  "manifestSha256": "59968dfa166a3b9cf996b45c0c46117c4b149f4d006df4b787b08690042ce23b"
+}
