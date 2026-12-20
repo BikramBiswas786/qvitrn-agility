@@ -16,3 +16,19 @@ jobs:
           npm pack ../qvitrn-mode1/packages/qvitrn-core
           npm install ./qvitrn-core-0.1.0.tgz --no-audit --no-fund
           npm explore qvitrn-core -- npm test
+  tool-checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run unit tests
+        run: npm test
+      - name: Generate and verify offline compliance receipt bundle
+        run: npm run generate-receipt && npm run verify-bundle
+      - name: Build static web verifier when present
+        run: |
+          if node -e 'process.exit(require("./package.json").scripts?.["build-web"] ? 0 : 1)'; then
+            npm run build-web
+          fi
