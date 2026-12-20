@@ -1,0 +1,34 @@
+{
+  "schema": "qvitrn-hedera-hcs-evidence-v1",
+  "sourceRepo": "BikramBiswas786/qvitrn",
+  "network": "hedera-testnet",
+  "mainnet": false,
+  "topicId": "0.0.11345042",
+  "mirrorNodeBaseUrl": "https://testnet.mirrornode.hedera.com",
+  "hashAlgorithm": "SHA-384",
+  "hashHexLength": 96,
+  "signatureAlgorithm": "ML-DSA-65 (NIST FIPS 204)",
+  "publicKeyBytes": 1952,
+  "signatureBytes": 3309,
+  "topicChunkBytes": 1024,
+  "verifiedOffLedger": true,
+  "onChainMlDsaVerifier": false,
+  "batchBenchmark": {
+    "largeBatchFiles": 4096,
+    "largeBatchSeconds": 26.8,
+    "smallBatchFiles": 5,
+    "smallBatchSeconds": 4.3,
+    "singleSignaturePerBatch": true
+  },
+  "offlineSiteVerifier": {
+    "script": "tools/verify.mjs",
+    "sha384": "7c62bb7f939b7af01f870a08f12eef0324865c73627af630cb6c081761788737f3c3a540116df392e417fcf885962f22",
+    "passedWithWebsiteBlocked": true,
+    "mirrorOnlyVerification": true
+  },
+  "limits": [
+    "Hedera testnet only (not mainnet)",
+    "ML-DSA-65 signature is verified off-ledger; SHA-384 commitment is anchored to HCS topic 0.0.11345042",
+    "Not a third-party compliance certification"
+  ]
+}

@@ -1,0 +1,318 @@
+pragma language_version 0.29.0;
+
+import CompactStandardLibrary;
+
+// Profile qvitrn-token-1, version 1. Mode 1 is not modified.
+// A balance key is the asset id and the account. Two assets do not share a number.
+// The chain word checked here is the constructor network name, not a kernel chain id.
+// register verifies an Ed25519 signature and pins minterPk for the constructor account.
+// issue, transfer, and burn still open with the Keccak preimage only. On those
+// paths the word "ed25519" is a label, not a signature check.
+// Live Preprod 4c021cbe was compiled before this pin. This source is the next deploy.
+// Not a lattice signature. Mode 1 is not modified.
+
+witness pqSecret(): Bytes<32>;
+witness nextSecret(): Bytes<32>;
+
+export ledger profileId: Bytes<32>;
+export ledger profileVersion: Uint<64>;
+export ledger issuerCommitment: Bytes<32>;
+export ledger minterAccount: Bytes<32>;
+export ledger minterPk: Curve25519Point;
+export ledger keyHash: Map<Bytes<32>, Bytes<32>>;
+export ledger nonceOf: Map<Bytes<32>, Uint<64>>;
+export ledger cursor: Map<Bytes<32>, Bytes<32>>;
+export ledger balances: Map<Bytes<32>, Uint<64>>;
+export ledger maxSupply: Map<Bytes<32>, Uint<64>>;
+export ledger issued: Map<Bytes<32>, Uint<64>>;
+export ledger burned: Map<Bytes<32>, Uint<64>>;
+export ledger migrationAuthorized: Boolean;
+export ledger networkName: Bytes<32>;
+
+constructor(
+  profile: Bytes<32>,
+  version: Uint<64>,
+  issuer: Bytes<32>,
+  minterKey: Curve25519Point,
+  minterAccountIn: Bytes<32>,
+  network: Bytes<32>
+) {
+  const profilePublic = disclose(profile);
+  const versionPublic = disclose(version);
+  const issuerPublic = disclose(issuer);
+  const accountPublic = disclose(minterAccountIn);
+  assert(profilePublic == pad(32, "qvitrn-token-1"), "profile");
+  assert(versionPublic == 1, "version");
+  assert(issuerPublic != pad(32, ""), "issuer");
+  assert(accountPublic != pad(32, ""), "minter");
+  profileId = profilePublic;
+  profileVersion = versionPublic;
+  issuerCommitment = keccak256<Vector<3, Bytes<32>>>([
+    pad(32, "qvitrn-token-1-issuer"),
+    profilePublic,
+    issuerPublic
+  ]);
+  minterAccount = accountPublic;
+  minterPk = disclose(minterKey);
+  networkName = disclose(network);
+  assert(networkName != pad(32, ""), "network");
+  migrationAuthorized = false;
+}
+
+export pure circuit profileOf(): Bytes<32> {
+  return pad(32, "qvitrn-token-1");
+}
+
+export pure circuit assetId(profile: Bytes<32>, name: Bytes<32>): Bytes<32> {
+  return keccak256<Vector<3, Bytes<32>>>([
+    pad(32, "qvitrn-token-1-asset"),
+    profile,
+    name
+  ]);
+}
+
+export pure circuit balanceKey(account: Bytes<32>, asset: Bytes<32>): Bytes<32> {
+  return keccak256<Vector<4, Bytes<32>>>([
+    pad(32, "qvitrn-token-1-bal"),
+    pad(32, "fungible"),
+    account,
+    asset
+  ]);
+}
+
+export pure circuit keyOf(contractId: Bytes<32>, account: Bytes<32>, secret: Bytes<32>): Bytes<32> {
+  return keccak256<Vector<4, Bytes<32>>>([
+    pad(32, "qvitrn-token-1-key"),
+    contractId,
+    account,
+    secret
+  ]);
+}
+
+export pure circuit wordOf(value: Uint<64>): Bytes<32> {
+  return keccak256<Uint<64>>(value);
+}
+
+export pure circuit receiptOf(
+  profile: Bytes<32>,
+  versionWord: Bytes<32>,
+  chain: Bytes<32>,
+  contractId: Bytes<32>,
+  issuer: Bytes<32>,
+  family: Bytes<32>,
+  asset: Bytes<32>,
+  collection: Bytes<32>,
+  object: Bytes<32>,
+  schemaWord: Bytes<32>,
+  owner: Bytes<32>,
+  previous: Bytes<32>,
+  nonceWord: Bytes<32>,
+  verifier: Bytes<32>
+): Bytes<32> {
+  return keccak256<Vector<16, Bytes<32>>>([
+    pad(32, "qvitrn-receipt-v1"),
+    pad(32, "qvitrn"),
+    profile,
+    versionWord,
+    chain,
+    contractId,
+    issuer,
+    family,
+    asset,
+    collection,
+    object,
+    schemaWord,
+    owner,
+    previous,
+    nonceWord,
+    verifier
+  ]);
+}
+
+export pure circuit checkedAdd(left: Uint<64>, right: Uint<64>): Uint<64> {
+  assert(left + right >= left, "overflow");
+  return (left + right) as Uint<64>;
+}
+
+export pure circuit checkedSub(left: Uint<64>, right: Uint<64>): Uint<64> {
+  assert(right <= left, "underflow");
+  return (left - right) as Uint<64>;
+}
+
+export circuit selfOf(): Bytes<32> {
+  return disclose(kernel.self().bytes);
+}
+
+circuit hold(slot: Bytes<32>): Uint<64> {
+  return balances.member(slot) ? balances.lookup(slot) : 0;
+}
+
+circuit authorize(
+  account: Bytes<32>,
+  issuer: Bytes<32>,
+  chain: Bytes<32>,
+  contractIn: Bytes<32>,
+  verifier: Bytes<32>,
+  family: Bytes<32>,
+  version: Uint<64>,
+  previous: Bytes<32>,
+  nonce: Uint<64>
+): Bytes<32> {
+  const accountPublic = disclose(account);
+  const issuerPublic = disclose(issuer);
+  const here = disclose(kernel.self().bytes);
+  assert(profileId == profileOf(), "profile");
+  assert(disclose(version) == profileVersion, "version");
+  assert(disclose(chain) == networkName, "chain");
+  assert(disclose(contractIn) == here, "contract");
+  assert(disclose(verifier) == pad(32, "ed25519"), "verifier");
+  assert(disclose(family) == pad(32, "fungible"), "family");
+  const bound = keccak256<Vector<3, Bytes<32>>>([
+    pad(32, "qvitrn-token-1-issuer"),
+    profileId,
+    issuerPublic
+  ]);
+  assert(bound == issuerCommitment, "issuer");
+  assert(keyHash.member(accountPublic), "not registered");
+  assert(keyOf(here, accountPublic, pqSecret()) == keyHash.lookup(accountPublic), "auth");
+  assert(cursor.lookup(accountPublic) == disclose(previous), "stale");
+  assert(nonceOf.lookup(accountPublic) == disclose(nonce), "replay");
+  return here;
+}
+
+circuit advance(account: Bytes<32>, previous: Bytes<32>, asset: Bytes<32>, amount: Uint<64>, nonce: Uint<64>): [] {
+  const nextNonce = checkedAdd(disclose(nonce), 1);
+  const nextState = keccak256<Vector<5, Bytes<32>>>([
+    pad(32, "qvitrn-token-1-state"),
+    disclose(previous),
+    asset,
+    wordOf(disclose(amount)),
+    wordOf(nextNonce)
+  ]);
+  nonceOf.insert(disclose(account), nextNonce);
+  cursor.insert(disclose(account), disclose(nextState));
+}
+
+export pure circuit registerMessage(contractId: Bytes<32>, account: Bytes<32>, keyHashIn: Bytes<32>): Bytes<32> {
+  return keccak256<Vector<4, Bytes<32>>>([pad(32, "qvitrn-token-1-reg"), contractId, account, keyHashIn]);
+}
+
+export pure circuit migrationMessage(profile: Bytes<32>, nextVersion: Uint<64>): Bytes<32> {
+  return keccak256<Vector<3, Bytes<32>>>([pad(32, "qvitrn-token-1-migrate"), profile, wordOf(nextVersion)]);
+}
+
+export circuit register(account: Bytes<32>, keyHashIn: Bytes<32>, sig: Ed25519Signature, pk: Curve25519Point): [] {
+  const accountPublic = disclose(account);
+  const keyPublic = disclose(keyHashIn);
+  const here = disclose(kernel.self().bytes);
+  assert(accountPublic != pad(32, ""), "account");
+  assert(!keyHash.member(accountPublic), "registered");
+  assert(keyOf(here, accountPublic, pqSecret()) == keyPublic, "auth");
+  assert(ed25519Verify<32>(registerMessage(here, accountPublic, keyPublic), sig, pk), "signature");
+  if (accountPublic == minterAccount) {
+    assert(pk == minterPk, "minter key");
+  }
+  keyHash.insert(accountPublic, keyPublic);
+  nonceOf.insert(accountPublic, 0);
+  cursor.insert(accountPublic, disclose(pad(32, "state-0")));
+}
+
+export circuit issue(
+  assetName: Bytes<32>,
+  amount: Uint<64>,
+  supplyCap: Uint<64>,
+  issuer: Bytes<32>,
+  chain: Bytes<32>,
+  contractIn: Bytes<32>,
+  verifier: Bytes<32>,
+  family: Bytes<32>,
+  version: Uint<64>,
+  previous: Bytes<32>,
+  nonce: Uint<64>
+): [] {
+  const namePublic = disclose(assetName);
+  const amountPublic = disclose(amount);
+  const capPublic = disclose(supplyCap);
+  assert(namePublic != pad(32, ""), "asset");
+  assert(amountPublic > 0, "amount");
+  authorize(minterAccount, issuer, chain, contractIn, verifier, family, version, previous, nonce);
+  const asset = assetId(profileId, namePublic);
+  const cap = maxSupply.member(asset) ? maxSupply.lookup(asset) : capPublic;
+  assert(capPublic == cap, "cap");
+  if (!maxSupply.member(asset)) {
+    assert(capPublic > 0, "cap");
+    maxSupply.insert(asset, capPublic);
+  }
+  const already = issued.member(asset) ? issued.lookup(asset) : 0;
+  const nextIssued = checkedAdd(already, amountPublic);
+  assert(nextIssued <= maxSupply.lookup(asset), "supply");
+  const slot = balanceKey(minterAccount, asset);
+  balances.insert(slot, checkedAdd(hold(slot), amountPublic));
+  issued.insert(asset, nextIssued);
+  advance(minterAccount, previous, asset, amountPublic, nonce);
+}
+
+export circuit transfer(
+  sender: Bytes<32>,
+  recipient: Bytes<32>,
+  assetName: Bytes<32>,
+  amount: Uint<64>,
+  issuer: Bytes<32>,
+  chain: Bytes<32>,
+  contractIn: Bytes<32>,
+  verifier: Bytes<32>,
+  family: Bytes<32>,
+  version: Uint<64>,
+  previous: Bytes<32>,
+  nonce: Uint<64>
+): [] {
+  const senderPublic = disclose(sender);
+  const recipientPublic = disclose(recipient);
+  const namePublic = disclose(assetName);
+  const amountPublic = disclose(amount);
+  assert(amountPublic > 0, "amount");
+  assert(senderPublic != recipientPublic, "same account");
+  assert(keyHash.member(recipientPublic), "recipient");
+  authorize(senderPublic, issuer, chain, contractIn, verifier, family, version, previous, nonce);
+  const asset = assetId(profileId, namePublic);
+  const source = balanceKey(senderPublic, asset);
+  const dest = balanceKey(recipientPublic, asset);
+  balances.insert(source, checkedSub(hold(source), amountPublic));
+  balances.insert(dest, checkedAdd(hold(dest), amountPublic));
+  advance(senderPublic, previous, asset, amountPublic, nonce);
+}
+
+export circuit burn(
+  sender: Bytes<32>,
+  assetName: Bytes<32>,
+  amount: Uint<64>,
+  issuer: Bytes<32>,
+  chain: Bytes<32>,
+  contractIn: Bytes<32>,
+  verifier: Bytes<32>,
+  family: Bytes<32>,
+  version: Uint<64>,
+  previous: Bytes<32>,
+  nonce: Uint<64>
+): [] {
+  const senderPublic = disclose(sender);
+  const namePublic = disclose(assetName);
+  const amountPublic = disclose(amount);
+  assert(amountPublic > 0, "amount");
+  authorize(senderPublic, issuer, chain, contractIn, verifier, family, version, previous, nonce);
+  const asset = assetId(profileId, namePublic);
+  const slot = balanceKey(senderPublic, asset);
+  const alreadyBurned = burned.member(asset) ? burned.lookup(asset) : 0;
+  balances.insert(slot, checkedSub(hold(slot), amountPublic));
+  burned.insert(asset, checkedAdd(alreadyBurned, amountPublic));
+  advance(senderPublic, previous, asset, amountPublic, nonce);
+}
+
+export circuit authorizeMigration(nextVersion: Uint<64>, profile: Bytes<32>, sig: Ed25519Signature, pk: Curve25519Point): [] {
+  assert(disclose(profile) == profileId, "profile");
+  assert(disclose(profile) == profileOf(), "unknown profile");
+  assert(disclose(nextVersion) > profileVersion, "downgrade");
+  assert(pk == minterPk, "minter key");
+  assert(ed25519Verify<32>(migrationMessage(profileId, disclose(nextVersion)), sig, pk), "signature");
+  migrationAuthorized = true;
+}
