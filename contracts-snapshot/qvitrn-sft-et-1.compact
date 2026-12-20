@@ -1,0 +1,453 @@
+pragma language_version 0.29.0;
+
+import CompactStandardLibrary;
+
+// Profile qvitrn-sft-et-1.
+// SFT: a lot is (account, collection, token). The lot id ignores the account.
+// A closed lot id cannot be minted or transferred again.
+// ET: Expressed Terms. A type is registered with a schema version before a record exists.
+// A record stores a metadata commitment. It is not a balance and it is not transferable.
+// Retirement sets lifecycle 2 and does not create a lot. Not deployed. Does not modify Mode 1.
+
+witness holderSecret(): Bytes<32>;
+
+export ledger profileId: Bytes<32>;
+export ledger profileVersion: Uint<64>;
+export ledger issuerCommitment: Bytes<32>;
+export ledger registrar: Bytes<32>;
+export ledger registrarPk: Curve25519Point;
+export ledger networkName: Bytes<32>;
+export ledger keyHash: Map<Bytes<32>, Bytes<32>>;
+export ledger nonceOf: Map<Bytes<32>, Uint<64>>;
+export ledger stateOf: Map<Bytes<32>, Bytes<32>>;
+export ledger lots: Map<Bytes<32>, Uint<64>>;
+export ledger closed: Map<Bytes<32>, Boolean>;
+export ledger types: Map<Bytes<32>, Uint<64>>;
+export ledger typeController: Map<Bytes<32>, Bytes<32>>;
+export ledger records: Map<Bytes<32>, Bytes<32>>;
+export ledger recordOwners: Map<Bytes<32>, Bytes<32>>;
+export ledger recordSchema: Map<Bytes<32>, Uint<64>>;
+export ledger lifecycle: Map<Bytes<32>, Uint<64>>;
+export ledger usedCommitment: Map<Bytes<32>, Boolean>;
+
+constructor(registrarIn: Bytes<32>, registrarKey: Curve25519Point, network: Bytes<32>) {
+  const registrarPublic = disclose(registrarIn);
+  assert(registrarPublic != pad(32, ""), "registrar");
+  registrar = registrarPublic;
+  registrarPk = disclose(registrarKey);
+  networkName = disclose(network);
+  assert(networkName != pad(32, ""), "network");
+  profileId = pad(32, "qvitrn-sft-et-1");
+  profileVersion = 1;
+  issuerCommitment = keccak256<Vector<3, Bytes<32>>>([
+    pad(32, "qvitrn-sft-et-1-issuer"),
+    pad(32, "qvitrn-sft-et-1"),
+    registrarPublic
+  ]);
+}
+
+export pure circuit profileOf(): Bytes<32> {
+  return pad(32, "qvitrn-sft-et-1");
+}
+
+export pure circuit wordOf(value: Uint<64>): Bytes<32> {
+  return keccak256<Uint<64>>(value);
+}
+
+export pure circuit receiptOf(
+  profile: Bytes<32>,
+  versionWord: Bytes<32>,
+  chain: Bytes<32>,
+  contractId: Bytes<32>,
+  issuer: Bytes<32>,
+  family: Bytes<32>,
+  asset: Bytes<32>,
+  collection: Bytes<32>,
+  object: Bytes<32>,
+  schemaWord: Bytes<32>,
+  owner: Bytes<32>,
+  previous: Bytes<32>,
+  nonceWord: Bytes<32>,
+  verifier: Bytes<32>
+): Bytes<32> {
+  return keccak256<Vector<16, Bytes<32>>>([
+    pad(32, "qvitrn-receipt-v1"),
+    pad(32, "qvitrn"),
+    profile,
+    versionWord,
+    chain,
+    contractId,
+    issuer,
+    family,
+    asset,
+    collection,
+    object,
+    schemaWord,
+    owner,
+    previous,
+    nonceWord,
+    verifier
+  ]);
+}
+
+export pure circuit lotKey(account: Bytes<32>, collection: Bytes<32>, token: Uint<64>): Bytes<32> {
+  return keccak256<Vector<4, Bytes<32>>>([
+    pad(32, "qvitrn-sft-et-1-lot"),
+    account,
+    collection,
+    keccak256<Uint<64>>(token)
+  ]);
+}
+
+export pure circuit lotIdentity(collection: Bytes<32>, token: Uint<64>): Bytes<32> {
+  return keccak256<Vector<3, Bytes<32>>>([
+    pad(32, "qvitrn-sft-et-1-lotid"),
+    collection,
+    keccak256<Uint<64>>(token)
+  ]);
+}
+
+export pure circuit recordKey(typeId: Bytes<32>, recordId: Bytes<32>): Bytes<32> {
+  return keccak256<Vector<3, Bytes<32>>>([pad(32, "qvitrn-sft-et-1-rec"), typeId, recordId]);
+}
+
+export pure circuit familyLot(): Bytes<32> {
+  return pad(32, "sft");
+}
+
+export pure circuit familyRecord(): Bytes<32> {
+  return pad(32, "et");
+}
+
+export pure circuit retentionOf(): Bytes<32> {
+  return pad(32, "no-deletion");
+}
+
+export pure circuit keyOf(contractId: Bytes<32>, account: Bytes<32>, secret: Bytes<32>): Bytes<32> {
+  return keccak256<Vector<4, Bytes<32>>>([pad(32, "qvitrn-sft-et-1-key"), contractId, account, secret]);
+}
+
+export pure circuit checkedAdd(left: Uint<64>, right: Uint<64>): Uint<64> {
+  assert(left + right >= left, "overflow");
+  return (left + right) as Uint<64>;
+}
+
+export pure circuit checkedSub(left: Uint<64>, right: Uint<64>): Uint<64> {
+  assert(right <= left, "underflow");
+  return (left - right) as Uint<64>;
+}
+
+export circuit selfOf(): Bytes<32> {
+  return disclose(kernel.self().bytes);
+}
+
+circuit bind(
+  protocol: Bytes<32>,
+  issuer: Bytes<32>,
+  chain: Bytes<32>,
+  contractIn: Bytes<32>,
+  verifier: Bytes<32>,
+  family: Bytes<32>,
+  version: Uint<64>,
+  expectFamily: Bytes<32>
+): [] {
+  const here = disclose(kernel.self().bytes);
+  assert(disclose(protocol) == pad(32, "qvitrn"), "protocol");
+  assert(profileId == profileOf(), "profile");
+  assert(disclose(version) == profileVersion, "version");
+  assert(disclose(chain) == networkName, "chain");
+  assert(disclose(contractIn) == here, "contract");
+  assert(disclose(verifier) == pad(32, "ed25519"), "verifier");
+  assert(disclose(family) == expectFamily, "family");
+  const bound = keccak256<Vector<3, Bytes<32>>>([
+    pad(32, "qvitrn-sft-et-1-issuer"),
+    profileId,
+    disclose(issuer)
+  ]);
+  assert(bound == issuerCommitment, "issuer");
+}
+
+export pure circuit registerMessage(contractId: Bytes<32>, account: Bytes<32>, keyHashIn: Bytes<32>): Bytes<32> {
+  return keccak256<Vector<4, Bytes<32>>>([pad(32, "qvitrn-sft-et-1-reg"), contractId, account, keyHashIn]);
+}
+
+export circuit register(account: Bytes<32>, keyHashIn: Bytes<32>, sig: Ed25519Signature, pk: Curve25519Point): [] {
+  const accountPublic = disclose(account);
+  const keyPublic = disclose(keyHashIn);
+  const here = disclose(kernel.self().bytes);
+  assert(accountPublic != pad(32, ""), "account");
+  assert(!keyHash.member(accountPublic), "registered");
+  assert(keyOf(here, accountPublic, holderSecret()) == keyPublic, "auth");
+  assert(ed25519Verify<32>(registerMessage(here, accountPublic, keyPublic), sig, pk), "signature");
+  if (accountPublic == registrar) {
+    assert(pk == registrarPk, "registrar key");
+  }
+  keyHash.insert(accountPublic, keyPublic);
+  nonceOf.insert(accountPublic, 0);
+  stateOf.insert(accountPublic, disclose(pad(32, "state-0")));
+}
+
+export circuit mintLot(
+  collection: Bytes<32>,
+  token: Uint<64>,
+  holder: Bytes<32>,
+  amount: Uint<64>,
+  previous: Bytes<32>,
+  nonce: Uint<64>,
+  protocol: Bytes<32>,
+  issuer: Bytes<32>,
+  chain: Bytes<32>,
+  contractIn: Bytes<32>,
+  verifier: Bytes<32>,
+  family: Bytes<32>,
+  version: Uint<64>
+): [] {
+  const collectionPublic = disclose(collection);
+  const tokenPublic = disclose(token);
+  const holderPublic = disclose(holder);
+  const amountPublic = disclose(amount);
+  const previousPublic = disclose(previous);
+  const noncePublic = disclose(nonce);
+  const accountPublic = registrar;
+  const here = disclose(kernel.self().bytes);
+  assert(collectionPublic != pad(32, ""), "collection");
+  assert(tokenPublic > 0, "token");
+  assert(holderPublic != pad(32, ""), "holder");
+  assert(amountPublic > 0, "amount");
+  bind(protocol, issuer, chain, contractIn, verifier, family, version, familyLot());
+  assert(keyHash.member(accountPublic), "not registered");
+  assert(keyHash.member(holderPublic), "holder");
+  assert(keyOf(here, accountPublic, holderSecret()) == keyHash.lookup(accountPublic), "auth");
+  assert(stateOf.lookup(accountPublic) == previousPublic, "stale");
+  assert(nonceOf.lookup(accountPublic) == noncePublic, "replay");
+  assert(!closed.member(lotIdentity(collectionPublic, tokenPublic)), "closed");
+  const slot = lotKey(holderPublic, collectionPublic, tokenPublic);
+  const held = lots.member(slot) ? lots.lookup(slot) : 0;
+  lots.insert(slot, checkedAdd(held, amountPublic));
+  const nextNonce = checkedAdd(noncePublic, 1);
+  const nextState = keccak256<Vector<3, Bytes<32>>>([pad(32, "qvitrn-sft-et-1-state"), previousPublic, slot]);
+  nonceOf.insert(accountPublic, nextNonce);
+  stateOf.insert(accountPublic, disclose(nextState));
+}
+
+export circuit transferLot(
+  sender: Bytes<32>,
+  recipient: Bytes<32>,
+  collection: Bytes<32>,
+  token: Uint<64>,
+  amount: Uint<64>,
+  previous: Bytes<32>,
+  nonce: Uint<64>,
+  protocol: Bytes<32>,
+  issuer: Bytes<32>,
+  chain: Bytes<32>,
+  contractIn: Bytes<32>,
+  verifier: Bytes<32>,
+  family: Bytes<32>,
+  version: Uint<64>
+): [] {
+  const senderPublic = disclose(sender);
+  const recipientPublic = disclose(recipient);
+  const collectionPublic = disclose(collection);
+  const tokenPublic = disclose(token);
+  const amountPublic = disclose(amount);
+  const previousPublic = disclose(previous);
+  const noncePublic = disclose(nonce);
+  const here = disclose(kernel.self().bytes);
+  assert(amountPublic > 0, "amount");
+  assert(senderPublic != recipientPublic, "same account");
+  bind(protocol, issuer, chain, contractIn, verifier, family, version, familyLot());
+  assert(keyHash.member(senderPublic), "not registered");
+  assert(keyHash.member(recipientPublic), "recipient");
+  assert(keyOf(here, senderPublic, holderSecret()) == keyHash.lookup(senderPublic), "auth");
+  assert(stateOf.lookup(senderPublic) == previousPublic, "stale");
+  assert(nonceOf.lookup(senderPublic) == noncePublic, "replay");
+  assert(!closed.member(lotIdentity(collectionPublic, tokenPublic)), "closed");
+  const source = lotKey(senderPublic, collectionPublic, tokenPublic);
+  const dest = lotKey(recipientPublic, collectionPublic, tokenPublic);
+  const nextSource = checkedSub(lots.member(source) ? lots.lookup(source) : 0, amountPublic);
+  const nextDest = checkedAdd(lots.member(dest) ? lots.lookup(dest) : 0, amountPublic);
+  lots.insert(source, nextSource);
+  lots.insert(dest, nextDest);
+  const nextNonce = checkedAdd(noncePublic, 1);
+  const nextState = keccak256<Vector<3, Bytes<32>>>([pad(32, "qvitrn-sft-et-1-state"), previousPublic, source]);
+  nonceOf.insert(senderPublic, nextNonce);
+  stateOf.insert(senderPublic, disclose(nextState));
+}
+
+export circuit closeLot(
+  collection: Bytes<32>,
+  token: Uint<64>,
+  previous: Bytes<32>,
+  nonce: Uint<64>,
+  protocol: Bytes<32>,
+  issuer: Bytes<32>,
+  chain: Bytes<32>,
+  contractIn: Bytes<32>,
+  verifier: Bytes<32>,
+  family: Bytes<32>,
+  version: Uint<64>
+): [] {
+  const collectionPublic = disclose(collection);
+  const tokenPublic = disclose(token);
+  const previousPublic = disclose(previous);
+  const noncePublic = disclose(nonce);
+  const accountPublic = registrar;
+  const here = disclose(kernel.self().bytes);
+  assert(collectionPublic != pad(32, ""), "collection");
+  assert(tokenPublic > 0, "token");
+  bind(protocol, issuer, chain, contractIn, verifier, family, version, familyLot());
+  assert(keyHash.member(accountPublic), "not registered");
+  assert(keyOf(here, accountPublic, holderSecret()) == keyHash.lookup(accountPublic), "auth");
+  assert(stateOf.lookup(accountPublic) == previousPublic, "stale");
+  assert(nonceOf.lookup(accountPublic) == noncePublic, "replay");
+  const id = lotIdentity(collectionPublic, tokenPublic);
+  assert(!closed.member(id), "closed");
+  closed.insert(id, true);
+  const nextNonce = checkedAdd(noncePublic, 1);
+  const nextState = keccak256<Vector<3, Bytes<32>>>([pad(32, "qvitrn-sft-et-1-state"), previousPublic, id]);
+  nonceOf.insert(accountPublic, nextNonce);
+  stateOf.insert(accountPublic, disclose(nextState));
+}
+
+export circuit registerType(
+  typeId: Bytes<32>,
+  schemaVersion: Uint<64>,
+  previous: Bytes<32>,
+  nonce: Uint<64>,
+  collection: Bytes<32>,
+  protocol: Bytes<32>,
+  issuer: Bytes<32>,
+  chain: Bytes<32>,
+  contractIn: Bytes<32>,
+  verifier: Bytes<32>,
+  family: Bytes<32>,
+  version: Uint<64>
+): [] {
+  const typePublic = disclose(typeId);
+  const schemaPublic = disclose(schemaVersion);
+  const previousPublic = disclose(previous);
+  const noncePublic = disclose(nonce);
+  const accountPublic = registrar;
+  const here = disclose(kernel.self().bytes);
+  assert(typePublic != pad(32, ""), "type");
+  assert(schemaPublic > 0, "schema");
+  assert(disclose(collection) == pad(32, ""), "collection");
+  assert(!types.member(typePublic), "type");
+  bind(protocol, issuer, chain, contractIn, verifier, family, version, familyRecord());
+  assert(keyHash.member(accountPublic), "not registered");
+  assert(keyOf(here, accountPublic, holderSecret()) == keyHash.lookup(accountPublic), "auth");
+  assert(stateOf.lookup(accountPublic) == previousPublic, "stale");
+  assert(nonceOf.lookup(accountPublic) == noncePublic, "replay");
+  types.insert(typePublic, schemaPublic);
+  typeController.insert(typePublic, accountPublic);
+  const nextNonce = checkedAdd(noncePublic, 1);
+  const nextState = keccak256<Vector<3, Bytes<32>>>([pad(32, "qvitrn-sft-et-1-state"), previousPublic, typePublic]);
+  nonceOf.insert(accountPublic, nextNonce);
+  stateOf.insert(accountPublic, disclose(nextState));
+}
+
+export circuit putRecord(
+  typeId: Bytes<32>,
+  schemaVersion: Uint<64>,
+  recordId: Bytes<32>,
+  commitment: Bytes<32>,
+  previous: Bytes<32>,
+  nonce: Uint<64>,
+  collection: Bytes<32>,
+  protocol: Bytes<32>,
+  issuer: Bytes<32>,
+  chain: Bytes<32>,
+  contractIn: Bytes<32>,
+  verifier: Bytes<32>,
+  family: Bytes<32>,
+  version: Uint<64>
+): [] {
+  const typePublic = disclose(typeId);
+  const schemaPublic = disclose(schemaVersion);
+  const recordPublic = disclose(recordId);
+  const commitmentPublic = disclose(commitment);
+  const previousPublic = disclose(previous);
+  const noncePublic = disclose(nonce);
+  const accountPublic = registrar;
+  const here = disclose(kernel.self().bytes);
+  assert(types.member(typePublic), "unregistered");
+  assert(types.lookup(typePublic) == schemaPublic, "schema");
+  assert(recordPublic != pad(32, ""), "record");
+  assert(commitmentPublic != pad(32, ""), "commitment");
+  assert(disclose(collection) == pad(32, ""), "collection");
+  assert(!usedCommitment.member(commitmentPublic), "commitment");
+  bind(protocol, issuer, chain, contractIn, verifier, family, version, familyRecord());
+  assert(typeController.lookup(typePublic) == accountPublic, "controller");
+  assert(keyHash.member(accountPublic), "not registered");
+  assert(keyOf(here, accountPublic, holderSecret()) == keyHash.lookup(accountPublic), "auth");
+  assert(stateOf.lookup(accountPublic) == previousPublic, "stale");
+  assert(nonceOf.lookup(accountPublic) == noncePublic, "replay");
+  const id = recordKey(typePublic, recordPublic);
+  if (lifecycle.member(id)) {
+    assert(lifecycle.lookup(id) == 1, "retired");
+  }
+  if (recordOwners.member(id)) {
+    assert(recordOwners.lookup(id) == accountPublic, "record");
+  }
+  records.insert(id, commitmentPublic);
+  recordOwners.insert(id, accountPublic);
+  recordSchema.insert(id, schemaPublic);
+  lifecycle.insert(id, 1);
+  usedCommitment.insert(commitmentPublic, true);
+  const nextNonce = checkedAdd(noncePublic, 1);
+  const nextState = keccak256<Vector<3, Bytes<32>>>([pad(32, "qvitrn-sft-et-1-state"), previousPublic, id]);
+  nonceOf.insert(accountPublic, nextNonce);
+  stateOf.insert(accountPublic, disclose(nextState));
+}
+
+export circuit retireRecord(
+  typeId: Bytes<32>,
+  schemaVersion: Uint<64>,
+  recordId: Bytes<32>,
+  previous: Bytes<32>,
+  nonce: Uint<64>,
+  collection: Bytes<32>,
+  protocol: Bytes<32>,
+  issuer: Bytes<32>,
+  chain: Bytes<32>,
+  contractIn: Bytes<32>,
+  verifier: Bytes<32>,
+  family: Bytes<32>,
+  version: Uint<64>
+): [] {
+  const typePublic = disclose(typeId);
+  const schemaPublic = disclose(schemaVersion);
+  const recordPublic = disclose(recordId);
+  const previousPublic = disclose(previous);
+  const noncePublic = disclose(nonce);
+  const accountPublic = registrar;
+  const here = disclose(kernel.self().bytes);
+  assert(types.member(typePublic), "unregistered");
+  assert(types.lookup(typePublic) == schemaPublic, "schema");
+  assert(disclose(collection) == pad(32, ""), "collection");
+  const id = recordKey(typePublic, recordPublic);
+  assert(lifecycle.member(id), "missing");
+  bind(protocol, issuer, chain, contractIn, verifier, family, version, familyRecord());
+  assert(lifecycle.lookup(id) == 1, "retired");
+  assert(recordOwners.lookup(id) == accountPublic, "owner");
+  assert(keyHash.member(accountPublic), "not registered");
+  assert(keyOf(here, accountPublic, holderSecret()) == keyHash.lookup(accountPublic), "auth");
+  assert(stateOf.lookup(accountPublic) == previousPublic, "stale");
+  assert(nonceOf.lookup(accountPublic) == noncePublic, "replay");
+  lifecycle.insert(id, 2);
+  const nextNonce = checkedAdd(noncePublic, 1);
+  const nextState = keccak256<Vector<3, Bytes<32>>>([pad(32, "qvitrn-sft-et-1-state"), previousPublic, id]);
+  nonceOf.insert(accountPublic, nextNonce);
+  stateOf.insert(accountPublic, disclose(nextState));
+}
+
+export circuit moveRecord(typeId: Bytes<32>, recordId: Bytes<32>, recipient: Bytes<32>): [] {
+  const typePublic = disclose(typeId);
+  const recordPublic = disclose(recordId);
+  const recipientPublic = disclose(recipient);
+  const id = recordKey(typePublic, recordPublic);
+  assert(records.member(id), "missing");
+  assert(recipientPublic == pad(32, ""), "not transferable");
+  assert(recipientPublic != pad(32, ""), "not transferable");
+}

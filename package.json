@@ -1,6 +1,16 @@
 {
   "name": "qvitrn-agility",
-  "version": "0.0.0",
+  "version": "1.0.0",
   "private": true,
-  "description": "Scaffold only. No product features. Brand, entity, license, and pricing are still owner choices."
+  "description": "Standalone Q-VITRN Enterprise PQ Compliance Receipt Tool: generates and verifies deterministic NIST CNSA 2.0 / EU DORA audit-ready evidence bundles across Midnight Preprod (token-1, nft-1, sft-et-1) and Hedera Testnet HCS ML-DSA-65 + SHA-384 mirror receipts.",
+  "type": "module",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "scripts": {
+    "generate-receipt": "node generate-receipt.mjs",
+    "verify-live": "node verify-live.mjs",
+    "verify-bundle": "node verify-bundle.mjs",
+    "test": "node --test test/pq-compliance.test.mjs"
+  }
 }

@@ -1,0 +1,75 @@
+{
+  "network": "preprod",
+  "proof": "elliptic-curve zk-SNARK",
+  "mlDsaOnChain": false,
+  "endToEndPostQuantum": false,
+  "mainnet": false,
+  "hybrid7": "4118b4ae33b7092e817143d19490154e5f6f893f31ba1b0fc2c0dcdc0a446d4d",
+  "publicClaim": "Hybrid asset standard and a verifier-replacement shield on Midnight Preprod. Not ML-DSA. Not end-to-end post-quantum. Not mainnet.",
+  "profiles": [
+    {
+      "profile": "token-1",
+      "status": "pass",
+      "address": "b1a55cdbff20953288bc3cb927b28a61e2c4d734233f019cffc98496301028df",
+      "deployTx": "00fd468ef8c598f8cb44cc7f6dc28db72852ba25334b370e33023898ada651522d",
+      "registerTx": "002eafd604194734c681fdbbe6ada0574429b83134b8dc7c5bded094720d52299f",
+      "issueTx": "001e99c136ab619aa97dce0dfa3de493ce8095d57535bc5cfd86d7920e6042a32b",
+      "burnTx": "00da46fca36615c907e37832038a0ec30c5815c365018df89c70cfd81dceb50e87",
+      "indexed": true,
+      "chainLiteral": "preprod"
+    },
+    {
+      "profile": "nft-1",
+      "status": "pass",
+      "address": "eafe1b44287827b94a68909fa4f19879bc037cc2e6611759b25d0f8ad95659b4",
+      "deployTx": "00b7e676590b4e27a60ded5f580123d423da3a32fe44ab37aa6d5ac13ed9c135b5",
+      "registerTx": "0055204bcd68b5d74666be550338625c8572a37d841bcdff590bc9f03905f394c8",
+      "createTx": "00e27abd15eb47edc04b828ff742c7f269f39338dc54aa046aef9b3cb9f1209bd8",
+      "indexed": true,
+      "chainLiteral": "preprod"
+    },
+    {
+      "profile": "sft-et-1",
+      "status": "pass",
+      "address": "2956a31a0df764f1ce9c64a85f19f1df30143028553de4cadac7b79dc4e6b3af",
+      "deployTx": "000a63a36a4b3fbf599b76131a16bb33b2ccedbeb1dd9771f427050e9297e050ee",
+      "registerTx": "007ee60712b1aa101f30fc08cbb0892faecba7cb24b288e16b7778c69f242e6a96",
+      "mintTx": "00595985786a5872c6cd910c21706a3a489e8ebc4bb36cb4f1ad9c0351d422a5ef",
+      "indexed": true,
+      "chainLiteral": "preprod"
+    },
+    {
+      "profile": "fungible-1",
+      "status": "pass",
+      "address": "acd5bc201aba161215af26cc0b3e864c7c811fe06f1715d5c765dc918ea3f6bd",
+      "deployTx": "0089f2c81c913a49b0ab9a1e1be8bc04977a267bd31e299732bd51b995927d8ca7",
+      "registerTx": "00907cc0ddcbfd7f1fc8af5c2e608594f20c283d4933e854d911cd272efedc9844",
+      "issueTx": "009191c79f474c48fd6b0a466e93f3061b0a8c3174b34e7854892d95fb5a3f3687",
+      "burnTx": "001110e6a02b7893a2b9dace6e8aa0fc2415e9624c853a34c6dea80f48e3d6c160",
+      "indexed": true
+    },
+    {
+      "profile": "nft-auth-1",
+      "status": "pass",
+      "address": "74c7bd3ea7523a9d61e1eed607e770da74cca98c5944f8986ed85b9009d32ebe",
+      "deployTx": "001918c3dc6ee0ed86a5124500617423c7a1dd8b72c384ad0db0aeb0f9beea5071",
+      "registerTx": "0054c69bdf027af5699da381cda1f9cc4ca6b537f251f92254867035a9cd5e9153",
+      "grantTx": "00d98f6ef3d115d44ac703aabcd66378ac83466932bb6ca028bba10baa326cd7b9",
+      "indexed": true
+    },
+    {
+      "profile": "governance-1",
+      "status": "pass",
+      "address": "2b463b81c7a16eb4bcc14a874fb5b26c6e50c73755c2809e3218a979dc7775a2",
+      "deployTx": "00e632a3cf6dcd3cc1d31fb62ea04aa04c7365e2737b39d741ae6d45e3c009c38b",
+      "enrollTx": "008a6efc40f02b292229617d1fd1cb149c8c95d672dde16c9e95034a00a44e47bc",
+      "lockTx": "0037578bb488a0ddbd378349e50edb89ee207edadef2d390b27ab913e878ff04c6",
+      "indexed": true
+    }
+  ],
+  "secrets": "none",
+  "feeAddress": "mn_addr_preprod14aq38p96zhx5pz4vjmrng8mc8qd8ruuunyvrelgvwa00vduc5m5qdtlkt2",
+  "status": "pass",
+  "run": 49734027026,
+  "priorSuite": "evidence/preprod-suite-49641663774.json"
+}
